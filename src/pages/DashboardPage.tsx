@@ -11,6 +11,7 @@ import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { CircularProgress } from '@/components/ui/CircularProgress';
 import { mockBadges, dailyQuotes, getLevelFromXp, xpForLevel } from '@/data/mockData';
 import { fireSmallConfetti } from '@/lib/confetti';
+import { getTodayActivity, getWeeklyActivityData, subscribeToActivityUpdates } from '@/lib/activityStore';
 const WeeklyActivityChart = lazy(() =>
   import('@/components/dashboard/WeeklyActivityChart').then((module) => ({ default: module.WeeklyActivityChart }))
 );
@@ -29,6 +30,7 @@ export function DashboardPage() {
   const [reminderMinutes, setReminderMinutes] = useState(60);
   const [quote] = useState(() => dailyQuotes[Math.floor(Math.random() * dailyQuotes.length)]);
   const [streak, setStreak] = useState(0);
+  const [weeklyActivity, setWeeklyActivity] = useState(() => getWeeklyActivityData());
 
   const level = profile?.level ?? getLevelFromXp(todayXp + 2400);
   const xp = profile?.xp ?? 0;
@@ -43,6 +45,20 @@ export function DashboardPage() {
 
   const storageKey = 'fitfreak-water-data';
   const todayKey = new Date().toISOString().slice(0, 10);
+
+  useEffect(() => {
+    const syncActivity = () => {
+      const activity = getTodayActivity();
+      setTodaySteps(activity.steps);
+      setTodayCalories(activity.calories);
+      setTodayDistance(activity.distance);
+      setTodayXp(activity.xp);
+      setWeeklyActivity(getWeeklyActivityData());
+    };
+
+    syncActivity();
+    return subscribeToActivityUpdates(syncActivity);
+  }, []);
 
   useEffect(() => {
     const raw = localStorage.getItem(storageKey);
@@ -327,7 +343,7 @@ export function DashboardPage() {
             </div>
             <div style={{ height: '280px' }}>
               <Suspense fallback={<div className="h-full w-full rounded-2xl bg-white/[0.04] animate-pulse" />}>
-                <WeeklyActivityChart />
+                <WeeklyActivityChart data={weeklyActivity} />
               </Suspense>
             </div>
           </motion.div>

@@ -24,6 +24,7 @@ import {
   type CapturedTerritory,
 } from '@/lib/territory';
 import { useToast } from '@/components/ui/Toast';
+import { setTodayActivity } from '@/lib/activityStore';
 
 export function MapPage() {
   const { toast } = useToast();
@@ -186,6 +187,17 @@ export function MapPage() {
     : gpsStats
       ? formatSpeed(gpsStats.currentSpeed)
       : '0.0 km/h';
+
+  useEffect(() => {
+    if (!activeStats) return;
+
+    setTodayActivity({
+      steps: activeStats.steps,
+      calories: Math.round('calories' in activeStats ? activeStats.calories : 0),
+      distance: Number((activeStats.distance / 1000).toFixed(2)),
+      xp: 'xp' in activeStats ? activeStats.xp : 0,
+    });
+  }, [activeStats]);
 
   return (
     <div className="min-h-screen pt-20 px-4 sm:px-6 lg:px-8 pb-8">
