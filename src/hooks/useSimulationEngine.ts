@@ -24,7 +24,7 @@ export function useSimulationEngine(mode: ActivityMode) {
     const movementProvider = new SimulationMovementProvider(() => playersRef.current);
     movementProviderRef.current = movementProvider;
     const unsubscribe = movementProvider.subscribe((updates) => {
-      setSnapshot((current) => reduceSimulationUpdates(current, updates, mode));
+      setSnapshot((current) => reduceSimulationUpdates(current, updates));
     });
 
     return () => {

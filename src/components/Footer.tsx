@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Zap, Github, Twitter, Instagram, Mail, Heart } from 'lucide-react';
+import { Zap, Mail, Heart } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -18,32 +18,21 @@ export function Footer() {
             <p className="text-white/60 text-sm max-w-sm leading-relaxed">
               The gamified fitness platform that turns your daily movement into XP, rewards, and friendly competition. Level up your fitness journey.
             </p>
-            <div className="flex items-center gap-3 mt-6">
-              {[
-                { icon: <Github className="w-5 h-5" />, label: 'GitHub' },
-                { icon: <Twitter className="w-5 h-5" />, label: 'Twitter' },
-                { icon: <Instagram className="w-5 h-5" />, label: 'Instagram' },
-                { icon: <Mail className="w-5 h-5" />, label: 'Email' },
-              ].map((s, i) => (
-                <a
-                  key={i}
-                  href="#"
-                  aria-label={s.label}
-                  className="w-10 h-10 rounded-xl glass flex items-center justify-center text-white/60 hover:text-neon-green hover:scale-110 transition-all"
-                >
-                  {s.icon}
-                </a>
-              ))}
-            </div>
+            <Link to="/about" className="inline-flex items-center gap-2 mt-6 text-sm text-white/60 hover:text-neon-green transition-colors">
+              <Mail className="w-4 h-4" />
+              Contact / Support
+            </Link>
           </div>
 
           <div>
             <h4 className="font-semibold mb-4 text-sm uppercase tracking-wider text-white/80">Platform</h4>
             <ul className="space-y-3 text-sm">
               <li><Link to="/challenges" className="text-white/60 hover:text-neon-green transition-colors">Challenges</Link></li>
+              <li><Link to="/map" className="text-white/60 hover:text-neon-green transition-colors">Live Map</Link></li>
               <li><Link to="/leaderboard" className="text-white/60 hover:text-neon-green transition-colors">Leaderboard</Link></li>
               <li><Link to="/rewards" className="text-white/60 hover:text-neon-green transition-colors">Rewards</Link></li>
               <li><Link to="/bmi" className="text-white/60 hover:text-neon-green transition-colors">BMI Calculator</Link></li>
+              <li><Link to="/ai" className="text-white/60 hover:text-neon-green transition-colors">FitFreak AI</Link></li>
             </ul>
           </div>
 

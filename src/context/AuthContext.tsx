@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
+import type { Provider, Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { UserProfile } from '@/types';
 
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const handleOAuthRedirect = async () => {
       try {
         const url = new URL(window.location.href);
-        const hasAuthParams = url.searchParams.has('access_token') || url.searchParams.has('code') || url.searchParams.has('provider');
+        const hasAuthParams = url.searchParams.has('code');
         if (!hasAuthParams) return;
 
         const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
@@ -105,8 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Clean up the URL to remove auth query params
         window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
-      } catch (err: any) {
-        console.error('OAuth redirect handling failed:', err?.message ?? String(err));
+      } catch (err: unknown) {
+        console.error('OAuth redirect handling failed:', err instanceof Error ? err.message : String(err));
       }
     };
 
@@ -121,11 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithProvider = async (provider: string) => {
     try {
       const envRedirect = import.meta.env.VITE_OAUTH_REDIRECT as string | undefined;
-      const redirectTo = envRedirect?.length ? envRedirect : `${window.location.origin}/dashboard`;
-      const { error } = await supabase.auth.signInWithOAuth({ provider: provider as any, options: { redirectTo } });
+      const redirectPath = '/auth/callback';
+      const redirectTo = envRedirect?.length ? envRedirect : `${window.location.origin}${redirectPath}`;
+      const { error } = await supabase.auth.signInWithOAuth({ provider: provider as Provider, options: { redirectTo } });
       return { error: error?.message ?? null };
-    } catch (err: any) {
-      return { error: err?.message ?? String(err) };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : String(err) };
     }
   };
 

@@ -197,7 +197,8 @@ export function MapPage() {
       distance: Number((activeStats.distance / 1000).toFixed(2)),
       xp: 'xp' in activeStats ? activeStats.xp : 0,
     });
-  }, [activeStats]);
+    localStorage.setItem('fitfreak-territory-progress', String(Math.round(territoryArea)));
+  }, [activeStats, territoryArea]);
 
   return (
     <div className="min-h-screen pt-20 px-4 sm:px-6 lg:px-8 pb-8">

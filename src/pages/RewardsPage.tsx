@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { mockRewards, spinWheelRewards } from '@/data/mockData';
 import { fireConfetti } from '@/lib/confetti';
+import { claimUnlockedReward, getUnlockedRewards } from '@/lib/rewardsStore';
 import type { Reward } from '@/types';
 
 const rarityColors: Record<string, { border: string; glow: string; label: string }> = {
@@ -21,6 +22,7 @@ export function RewardsPage() {
   const coins = profile?.coins ?? 1850;
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const [unlockedRewards, setUnlockedRewards] = useState(() => getUnlockedRewards());
 
   const handleRedeem = (reward: Reward) => {
     if (coins < reward.cost) {
@@ -49,6 +51,13 @@ export function RewardsPage() {
         toast(`You won ${reward.label}!`, 'reward');
       }
     }, 4500);
+  };
+
+  const handleClaimUnlocked = (id: string) => {
+    claimUnlockedReward(id);
+    setUnlockedRewards(getUnlockedRewards());
+    fireConfetti();
+    toast('Virtual reward claimed!', 'reward');
   };
 
   return (
@@ -116,6 +125,33 @@ export function RewardsPage() {
           </button>
         </motion.div>
       </div>
+
+      {unlockedRewards.length > 0 && (
+        <div className="mb-10">
+          <h2 className="text-xl font-semibold mb-4">Reward Unlocked</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {unlockedRewards.map((reward) => (
+              <motion.div key={reward.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-6">
+                <div className="w-14 h-14 rounded-2xl bg-neon-green/15 flex items-center justify-center mb-4">
+                  <Icons.Gift className="w-7 h-7 text-neon-green" />
+                </div>
+                <div className="text-xs font-bold text-neon-green mb-2">REWARD UNLOCKED</div>
+                <h3 className="font-semibold mb-1">{reward.title}</h3>
+                <p className="text-sm text-white/60 mb-4">{reward.description}</p>
+                <button
+                  onClick={() => handleClaimUnlocked(reward.id)}
+                  disabled={reward.claimed}
+                  className={`w-full px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                    reward.claimed ? 'bg-white/5 text-white/40 cursor-not-allowed' : 'btn-neon'
+                  }`}
+                >
+                  {reward.claimed ? 'Claimed' : 'Claim Reward'}
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Reward cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

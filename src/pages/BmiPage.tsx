@@ -11,6 +11,23 @@ interface BmiResult {
   suggestions: string[];
 }
 
+type HeightUnit = 'cm' | 'm' | 'in' | 'ft-in';
+type WeightUnit = 'kg' | 'g' | 'lb' | 'st';
+
+function toHeightCm(value: number, unit: HeightUnit, inches = 0): number {
+  if (unit === 'm') return value * 100;
+  if (unit === 'in') return value * 2.54;
+  if (unit === 'ft-in') return (value * 12 + inches) * 2.54;
+  return value;
+}
+
+function toWeightKg(value: number, unit: WeightUnit): number {
+  if (unit === 'g') return value / 1000;
+  if (unit === 'lb') return value * 0.45359237;
+  if (unit === 'st') return value * 6.35029318;
+  return value;
+}
+
 function calculateBmi(heightCm: number, weightKg: number): BmiResult {
   const h = heightCm / 100;
   const bmi = weightKg / (h * h);
@@ -61,19 +78,26 @@ function calculateBmi(heightCm: number, weightKg: number): BmiResult {
 
 export function BmiPage() {
   const [height, setHeight] = useState('');
+  const [heightInches, setHeightInches] = useState('');
+  const [heightUnit, setHeightUnit] = useState<HeightUnit>('cm');
   const [weight, setWeight] = useState('');
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>('kg');
   const [result, setResult] = useState<BmiResult | null>(null);
   const { toast } = useToast();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const h = parseFloat(height);
-    const w = parseFloat(weight);
-    if (!h || !w || h < 50 || h > 250 || w < 20 || w > 300) {
-      toast('Please enter valid height (50-250cm) and weight (20-300kg).', 'error');
+    const primaryHeight = parseFloat(height);
+    const secondaryHeight = parseFloat(heightInches) || 0;
+    const primaryWeight = parseFloat(weight);
+    const heightCm = toHeightCm(primaryHeight, heightUnit, secondaryHeight);
+    const weightKg = toWeightKg(primaryWeight, weightUnit);
+
+    if (!heightCm || !weightKg || heightCm < 50 || heightCm > 250 || weightKg < 20 || weightKg > 300) {
+      toast('Please enter a realistic height and weight.', 'error');
       return;
     }
-    setResult(calculateBmi(h, w));
+    setResult(calculateBmi(heightCm, weightKg));
     toast('BMI calculated successfully!', 'success');
   };
 
@@ -94,32 +118,68 @@ export function BmiPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label className="text-sm text-white/70 mb-2 block">Height</label>
-              <div className="relative">
-                <Ruler className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+              <div className="grid grid-cols-[1fr_96px] gap-2">
+                <div className="relative">
+                  <Ruler className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                  <input
+                    type="number"
+                    placeholder={heightUnit === 'm' ? '1.70' : heightUnit === 'in' ? '66.9' : heightUnit === 'ft-in' ? '5' : '170'}
+                    value={height}
+                    onChange={(e) => setHeight(e.target.value)}
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl glass text-sm focus:outline-none focus:ring-2 focus:ring-neon-green/50"
+                    step={heightUnit === 'm' ? '0.01' : '0.1'}
+                    required
+                  />
+                </div>
+                <select
+                  value={heightUnit}
+                  onChange={(e) => setHeightUnit(e.target.value as HeightUnit)}
+                  className="rounded-xl glass px-3 py-3.5 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-neon-green/50"
+                >
+                  <option value="cm">cm</option>
+                  <option value="m">m</option>
+                  <option value="in">in</option>
+                  <option value="ft-in">ft/in</option>
+                </select>
+              </div>
+              {heightUnit === 'ft-in' && (
                 <input
                   type="number"
-                  placeholder="170"
-                  value={height}
-                  onChange={(e) => setHeight(e.target.value)}
-                  className="w-full pl-12 pr-16 py-3.5 rounded-xl glass text-sm focus:outline-none focus:ring-2 focus:ring-neon-green/50"
-                  required
+                  placeholder="inches"
+                  value={heightInches}
+                  onChange={(e) => setHeightInches(e.target.value)}
+                  className="mt-2 w-full px-4 py-3.5 rounded-xl glass text-sm focus:outline-none focus:ring-2 focus:ring-neon-green/50"
+                  min={0}
+                  max={11.9}
+                  step="0.1"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-white/40">cm</span>
-              </div>
+              )}
             </div>
             <div>
               <label className="text-sm text-white/70 mb-2 block">Weight</label>
-              <div className="relative">
-                <Weight className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
-                <input
-                  type="number"
-                  placeholder="65"
-                  value={weight}
-                  onChange={(e) => setWeight(e.target.value)}
-                  className="w-full pl-12 pr-16 py-3.5 rounded-xl glass text-sm focus:outline-none focus:ring-2 focus:ring-neon-green/50"
-                  required
-                />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-white/40">kg</span>
+              <div className="grid grid-cols-[1fr_96px] gap-2">
+                <div className="relative">
+                  <Weight className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/40" />
+                  <input
+                    type="number"
+                    placeholder={weightUnit === 'g' ? '65000' : weightUnit === 'lb' ? '143.3' : weightUnit === 'st' ? '10.2' : '65'}
+                    value={weight}
+                    onChange={(e) => setWeight(e.target.value)}
+                    className="w-full pl-12 pr-4 py-3.5 rounded-xl glass text-sm focus:outline-none focus:ring-2 focus:ring-neon-green/50"
+                    step="0.1"
+                    required
+                  />
+                </div>
+                <select
+                  value={weightUnit}
+                  onChange={(e) => setWeightUnit(e.target.value as WeightUnit)}
+                  className="rounded-xl glass px-3 py-3.5 text-sm bg-transparent focus:outline-none focus:ring-2 focus:ring-neon-green/50"
+                >
+                  <option value="kg">kg</option>
+                  <option value="g">g</option>
+                  <option value="lb">lb</option>
+                  <option value="st">st</option>
+                </select>
               </div>
             </div>
             <button type="submit" className="btn-neon w-full">

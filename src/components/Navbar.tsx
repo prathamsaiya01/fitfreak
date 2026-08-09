@@ -11,6 +11,7 @@ const navLinks = [
   { label: 'Challenges', path: '/challenges' },
   { label: 'Leaderboard', path: '/leaderboard' },
   { label: 'Rewards', path: '/rewards' },
+  { label: 'FitFreak AI', path: '/ai' },
   { label: 'BMI Calculator', path: '/bmi' },
   { label: 'About', path: '/about' },
 ];

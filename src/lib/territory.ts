@@ -153,12 +153,41 @@ export function isPointInsideOwnedTerritory(
   return territories.some((territory) => territory.ownerId === ownerId && isPointInsideTerritory(point, territory));
 }
 
+export function doesSegmentIntersectTrail(
+  previousPoint: Pick<GpsPoint, 'lat' | 'lng'>,
+  nextPoint: Pick<GpsPoint, 'lat' | 'lng'>,
+  trail: GpsPoint[]
+): boolean {
+  if (trail.length < 2) return false;
+
+  try {
+    const movementLine = turf.lineString([
+      [previousPoint.lng, previousPoint.lat],
+      [nextPoint.lng, nextPoint.lat],
+    ]);
+    const exposedTrail = pointsToTurfLineString(trail);
+    return turf.booleanIntersects(movementLine, exposedTrail);
+  } catch {
+    return false;
+  }
+}
+
+export function getTerritoryCenter(territory: CapturedTerritory): Pick<GpsPoint, 'lat' | 'lng'> {
+  try {
+    const center = turf.centerOfMass(turf.polygon(territory.polygon)).geometry.coordinates;
+    return { lng: center[0], lat: center[1] };
+  } catch {
+    const first = territory.polygon[0]?.[0] ?? [0, 0];
+    return { lng: first[0], lat: first[1] };
+  }
+}
+
 export function createInitialTerritory(
   center: Pick<GpsPoint, 'lat' | 'lng'>,
   color: TerritoryColor,
   ownerId: string,
   ownerName: string,
-  sizeM = 24
+  sizeM = 11.2
 ): CapturedTerritory {
   const latDelta = sizeM / 111320;
   const lngDelta = sizeM / (111320 * Math.cos((center.lat * Math.PI) / 180));

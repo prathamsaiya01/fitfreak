@@ -9,6 +9,8 @@ import {
   applyTerritoryCapture,
   createClosedLoopFromTrail,
   createInitialTerritory,
+  doesSegmentIntersectTrail,
+  getTerritoryCenter,
   getOwnerTerritories,
   getRandomColor,
   isPointInsideOwnedTerritory,
@@ -33,6 +35,7 @@ export interface SimulationPlayer {
   currentSpeed: number;
   lastMovementM: number;
   lastUpdatedAt: number;
+  knockouts: number;
 }
 
 export interface SimulationSnapshot {
@@ -112,6 +115,7 @@ function createPlayer(id: string, name: string, colorIndex: number, isBot: boole
     currentSpeed: 0,
     lastMovementM: 0,
     lastUpdatedAt: Date.now(),
+    knockouts: 0,
   };
 }
 
@@ -201,7 +205,15 @@ export class SimulationMovementProvider implements MovementProvider {
     const movementBase = player.isBot ? 2.4 + index * 0.25 : 1.8;
     const patternPhase = Date.now() / 3000 + index * 1.2;
     const speedMps = (movementBase + Math.sin(patternPhase) * 0.8 + (player.isBot ? 0.5 : 0.2)) * this.speedMultiplier;
-    const heading = player.heading + Math.sin(patternPhase * 0.5) * 0.35 + (player.isBot ? 0.1 : 0.04);
+    let heading = player.heading + Math.sin(patternPhase * 0.5) * 0.35 + (player.isBot ? 0.1 : 0.04);
+
+    if (player.trail.length > (player.isBot ? 12 : 18)) {
+      const start = player.trail[0] ?? player.points[0];
+      const targetLat = start.lat - player.position.lat;
+      const targetLng = (start.lng - player.position.lng) * Math.cos((player.position.lat * Math.PI) / 180);
+      heading = Math.atan2(targetLng, targetLat);
+    }
+
     const headingScale = speedMps / 111320;
     const lat = player.position.lat + Math.cos(heading) * headingScale;
     const lng = player.position.lng + (Math.sin(heading) * headingScale) / Math.cos((player.position.lat * Math.PI) / 180);
@@ -275,8 +287,7 @@ export function createInitialSnapshot(multiplayerProvider: MultiplayerProvider):
 
 export function reduceSimulationUpdates(
   snapshot: SimulationSnapshot,
-  updates: MovementUpdate[],
-  mode: ActivityMode
+  updates: MovementUpdate[]
 ): SimulationSnapshot {
   let players = snapshot.players;
   let territories = snapshot.territories;
@@ -287,6 +298,35 @@ export function reduceSimulationUpdates(
 
     const metrics = calculateMovementMetrics(player.position, update.point);
     if (metrics.isDuplicate) continue;
+
+    const victims = players.filter((entry) =>
+      entry.id !== player.id &&
+      entry.trail.length >= 2 &&
+      doesSegmentIntersectTrail(player.position, update.point, entry.trail)
+    );
+
+    if (victims.length > 0) {
+      players = players.map((entry) => {
+        if (entry.id === player.id) {
+          return { ...entry, knockouts: entry.knockouts + victims.length };
+        }
+
+        if (!victims.some((victim) => victim.id === entry.id)) return entry;
+
+        const home = getOwnerTerritories(territories, entry.id)[0];
+        const center = home ? getTerritoryCenter(home) : entry.position;
+        const respawnPoint = makePoint(center.lat, center.lng, 0);
+        return {
+          ...entry,
+          position: respawnPoint,
+          points: [...entry.points, respawnPoint],
+          trail: [],
+          currentSpeed: 0,
+          lastMovementM: 0,
+          lastUpdatedAt: Date.now(),
+        };
+      });
+    }
 
     const nextPoints = [...player.points, update.point];
     const isInsideOwned = isPointInsideOwnedTerritory(update.point, territories, player.id);
