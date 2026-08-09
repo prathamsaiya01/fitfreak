@@ -1,25 +1,18 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
   Footprints, Flame, MapPin, Zap, TrendingUp, Award, Droplets,
   Crown, Target, ChevronRight,
 } from 'lucide-react';
-import {
-  Chart as ChartJS, CategoryScale, LinearScale, PointElement,
-  LineElement, BarElement, ArcElement, Title, Tooltip, Legend, Filler,
-} from 'chart.js';
-import { Bar } from 'react-chartjs-2';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter';
 import { CircularProgress } from '@/components/ui/CircularProgress';
-import { mockWeeklyData, mockBadges, dailyQuotes, getLevelFromXp, xpForLevel } from '@/data/mockData';
+import { mockBadges, dailyQuotes, getLevelFromXp, xpForLevel } from '@/data/mockData';
 import { fireSmallConfetti } from '@/lib/confetti';
-
-ChartJS.register(
-  CategoryScale, LinearScale, PointElement, LineElement,
-  BarElement, ArcElement, Title, Tooltip, Legend, Filler,
+const WeeklyActivityChart = lazy(() =>
+  import('@/components/dashboard/WeeklyActivityChart').then((module) => ({ default: module.WeeklyActivityChart }))
 );
 
 export function DashboardPage() {
@@ -122,49 +115,6 @@ export function DashboardPage() {
         : 'Water reminder disabled.',
       'info',
     );
-  };
-
-  const chartData = {
-    labels: mockWeeklyData.map((d) => d.day),
-    datasets: [
-      {
-        label: 'Steps',
-        data: mockWeeklyData.map((d) => d.steps),
-        backgroundColor: (ctx: { chart: { ctx: CanvasRenderingContext2D } }) => {
-          const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 300);
-          gradient.addColorStop(0, 'rgba(50, 255, 126, 0.6)');
-          gradient.addColorStop(1, 'rgba(50, 255, 126, 0.05)');
-          return gradient;
-        },
-        borderColor: '#32FF7E',
-        borderWidth: 2,
-        borderRadius: 8,
-        borderSkew: true,
-      },
-    ],
-  };
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        backgroundColor: 'rgba(10, 10, 15, 0.9)',
-        borderColor: 'rgba(50, 255, 126, 0.3)',
-        borderWidth: 1,
-        padding: 12,
-        titleColor: '#32FF7E',
-        bodyColor: '#fff',
-        callbacks: {
-          label: (ctx: { parsed: { y: number | null } }) => `${(ctx.parsed.y ?? 0).toLocaleString()} steps`,
-        },
-      },
-    },
-    scales: {
-      x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.5)' } },
-      y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.5)' } },
-    },
   };
 
   const statCards = [
@@ -376,7 +326,9 @@ export function DashboardPage() {
               <span className="text-sm text-white/50">Steps per day</span>
             </div>
             <div style={{ height: '280px' }}>
-              <Bar data={chartData} options={chartOptions} />
+              <Suspense fallback={<div className="h-full w-full rounded-2xl bg-white/[0.04] animate-pulse" />}>
+                <WeeklyActivityChart />
+              </Suspense>
             </div>
           </motion.div>
 

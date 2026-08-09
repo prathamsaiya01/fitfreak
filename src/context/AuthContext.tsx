@@ -16,6 +16,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const PROFILE_COLUMNS = 'id, username, avatar_url, level, xp, coins, total_steps, total_calories, total_distance, streak, height, weight, created_at';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -26,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (uid: string) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select(PROFILE_COLUMNS)
       .eq('id', uid)
       .maybeSingle();
 
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: newProfile, error: insertError } = await supabase
         .from('profiles')
         .insert({ id: uid })
-        .select('*')
+        .select(PROFILE_COLUMNS)
         .maybeSingle();
 
       if (insertError) {
@@ -90,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const hasAuthParams = url.searchParams.has('access_token') || url.searchParams.has('code') || url.searchParams.has('provider');
         if (!hasAuthParams) return;
 
-        const { data, error } = await supabase.auth.getSessionFromUrl({ storeSession: true });
+        const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
         if (error) {
           console.error('Error getting session from URL:', error.message);
           return;

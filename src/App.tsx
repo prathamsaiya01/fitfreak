@@ -1,19 +1,21 @@
+import { Suspense, lazy, type JSX } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { LandingPage } from '@/pages/LandingPage';
-import { LoginPage } from '@/pages/LoginPage';
-import { DashboardPage } from '@/pages/DashboardPage';
-import { ChallengesPage } from '@/pages/ChallengesPage';
-import { LeaderboardPage } from '@/pages/LeaderboardPage';
-import { RewardsPage } from '@/pages/RewardsPage';
-import { BmiPage } from '@/pages/BmiPage';
-import { AboutPage } from '@/pages/AboutPage';
-import { MapPage } from '@/pages/MapPage';
-import type { JSX } from 'react';
+import { RouteLoader } from '@/components/ui/RouteLoader';
+
+const LandingPage = lazy(() => import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage })));
+const LoginPage = lazy(() => import('@/pages/LoginPage').then((module) => ({ default: module.LoginPage })));
+const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
+const ChallengesPage = lazy(() => import('@/pages/ChallengesPage').then((module) => ({ default: module.ChallengesPage })));
+const LeaderboardPage = lazy(() => import('@/pages/LeaderboardPage').then((module) => ({ default: module.LeaderboardPage })));
+const RewardsPage = lazy(() => import('@/pages/RewardsPage').then((module) => ({ default: module.RewardsPage })));
+const BmiPage = lazy(() => import('@/pages/BmiPage').then((module) => ({ default: module.BmiPage })));
+const AboutPage = lazy(() => import('@/pages/AboutPage').then((module) => ({ default: module.AboutPage })));
+const MapPage = lazy(() => import('@/pages/MapPage').then((module) => ({ default: module.MapPage })));
 
 function ProtectedRoute({ children }: { children: JSX.Element }) {
   const { session, loading } = useAuth();
@@ -32,25 +34,27 @@ function AppRoutes() {
   return (
     <>
       <Navbar />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/challenges" element={<ChallengesPage />} />
-        <Route path="/leaderboard" element={<LeaderboardPage />} />
-        <Route path="/rewards" element={<RewardsPage />} />
-        <Route path="/bmi" element={<BmiPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/map" element={<MapPage />} />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/challenges" element={<ChallengesPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          <Route path="/rewards" element={<RewardsPage />} />
+          <Route path="/bmi" element={<BmiPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
       <Footer />
     </>
   );
