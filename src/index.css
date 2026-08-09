@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-[#0A0A0F] text-white font-sans antialiased;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(50, 255, 126, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.08), transparent 40%),
+      radial-gradient(circle at 50% 80%, rgba(168, 85, 247, 0.08), transparent 40%);
+    background-attachment: fixed;
+  }
+  .light body {
+    @apply bg-[#F5F7FA] text-gray-900;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(50, 255, 126, 0.12), transparent 40%),
+      radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.12), transparent 40%),
+      radial-gradient(circle at 50% 80%, rgba(168, 85, 247, 0.10), transparent 40%);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-neon-green/40 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-neon-green/60;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl;
+  }
+  .light .glass {
+    @apply bg-white/60 backdrop-blur-xl border border-black/5;
+  }
+  .glass-card {
+    @apply bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl transition-all duration-300;
+  }
+  .light .glass-card {
+    @apply bg-white/70 backdrop-blur-xl border border-black/5;
+  }
+  .neon-text-green {
+    @apply text-neon-green;
+    text-shadow: 0 0 20px rgba(50, 255, 126, 0.5);
+  }
+  .neon-text-blue {
+    @apply text-neon-blue;
+    text-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+  }
+  .btn-neon {
+    @apply relative px-8 py-3.5 rounded-full font-semibold text-white transition-all duration-300 overflow-hidden;
+    background: linear-gradient(135deg, #32FF7E, #3B82F6);
+    box-shadow: 0 0 20px rgba(50, 255, 126, 0.4), 0 0 40px rgba(59, 130, 246, 0.2);
+  }
+  .btn-neon:hover {
+    box-shadow: 0 0 30px rgba(50, 255, 126, 0.6), 0 0 60px rgba(59, 130, 246, 0.3);
+    transform: translateY(-2px);
+  }
+  .btn-outline {
+    @apply relative px-8 py-3.5 rounded-full font-semibold border-2 border-white/20 text-white transition-all duration-300;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+  }
+  .btn-outline:hover {
+    @apply border-neon-green/50 bg-neon-green/5;
+    box-shadow: 0 0 20px rgba(50, 255, 126, 0.2);
+  }
+  .light .btn-outline {
+    @apply border-black/10 text-gray-900 bg-white/40;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
+    background-size: 1000px 100%;
+    @apply animate-shimmer rounded;
+  }
+}
+
+/* Leaflet map custom styles */
+.leaflet-container {
+  background: #0A0A0F !important;
+  font-family: 'Poppins', sans-serif !important;
+}
+.leaflet-control-zoom a {
+  background: rgba(255,255,255,0.08) !important;
+  color: #32FF7E !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  backdrop-filter: blur(12px);
+}
+.leaflet-control-zoom a:hover {
+  background: rgba(50,255,126,0.15) !important;
+}
+
+.player-marker-inner {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+.player-marker-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--marker-color, #32FF7E);
+  opacity: 0.4;
+  animation: marker-pulse 2s ease-out infinite;
+}
+.player-marker-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--marker-color, #32FF7E);
+  box-shadow: 0 0 12px var(--marker-color, #32FF7E), 0 0 24px var(--marker-color, #32FF7E);
+  border: 2px solid white;
+}
+@keyframes marker-pulse {
+  0% { transform: scale(0.8); opacity: 0.6; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+.neon-trail {
+  filter: drop-shadow(0 0 6px #3B82F6) drop-shadow(0 0 12px #3B82F680);
+}
+
+.territory-polygon {
+  animation: territory-fade-in 0.8s ease-out;
+}
+@keyframes territory-fade-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
