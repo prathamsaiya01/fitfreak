@@ -12,7 +12,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string, username: string) => Promise<{ error: string | null }>;
   signInWithProvider: (provider: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (uid?: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -53,8 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshProfile = useCallback(async () => {
-    if (user) await loadProfile(user.id);
+  const refreshProfile = useCallback(async (uid?: string) => {
+    const profileUserId = uid ?? user?.id;
+    if (profileUserId) await loadProfile(profileUserId);
   }, [user, loadProfile]);
 
   useEffect(() => {
@@ -83,36 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => authListener.subscription.unsubscribe();
   }, [loadProfile]);
 
-  // Handle OAuth redirect callback (supabase returns tokens in the URL)
-  useEffect(() => {
-    const handleOAuthRedirect = async () => {
-      try {
-        const url = new URL(window.location.href);
-        const hasAuthParams = url.searchParams.has('code');
-        if (!hasAuthParams) return;
-
-        const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
-        if (error) {
-          console.error('Error getting session from URL:', error.message);
-          return;
-        }
-
-        if (data?.session) {
-          setSession(data.session);
-          setUser(data.session.user);
-          await loadProfile(data.session.user.id);
-        }
-
-        // Clean up the URL to remove auth query params
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
-      } catch (err: unknown) {
-        console.error('OAuth redirect handling failed:', err instanceof Error ? err.message : String(err));
-      }
-    };
-
-    handleOAuthRedirect();
-  }, [loadProfile]);
-
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error?.message ?? null };
@@ -120,10 +91,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithProvider = async (provider: string) => {
     try {
-      const envRedirect = import.meta.env.VITE_OAUTH_REDIRECT as string | undefined;
-      const redirectPath = '/auth/callback';
-      const redirectTo = envRedirect?.length ? envRedirect : `${window.location.origin}${redirectPath}`;
-      const { error } = await supabase.auth.signInWithOAuth({ provider: provider as Provider, options: { redirectTo } });
+      const redirectUrl = `${window.location.origin}/auth/callback`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: provider as Provider,
+        options: {
+          redirectTo: redirectUrl,
+        },
+      });
       return { error: error?.message ?? null };
     } catch (err: unknown) {
       return { error: err instanceof Error ? err.message : String(err) };
