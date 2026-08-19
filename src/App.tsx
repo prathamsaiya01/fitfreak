@@ -16,6 +16,7 @@ const RewardsPage = lazy(() => import('@/pages/RewardsPage').then((module) => ({
 const BmiPage = lazy(() => import('@/pages/BmiPage').then((module) => ({ default: module.BmiPage })));
 const AiCoachPage = lazy(() => import('@/pages/AiCoachPage').then((module) => ({ default: module.AiCoachPage })));
 const AuthCallbackPage = lazy(() => import('@/pages/AuthCallbackPage').then((module) => ({ default: module.AuthCallbackPage })));
+const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })));
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((module) => ({ default: module.AboutPage })));
 const MapPage = lazy(() => import('@/pages/MapPage').then((module) => ({ default: module.MapPage })));
 
@@ -47,6 +48,7 @@ function AppRoutes() {
           <Route path="/ai" element={<AiCoachPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/map" element={<MapPage />} />
           <Route
             path="/dashboard"

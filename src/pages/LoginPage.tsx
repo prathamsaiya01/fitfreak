@@ -136,7 +136,7 @@ export function LoginPage() {
 
             {mode === 'login' && (
               <div className="flex justify-end">
-                <button type="button" className="text-xs text-white/50 hover:text-neon-green transition-colors">
+                <button type="button" onClick={() => navigate('/forgot-password')} className="text-xs text-white/50 hover:text-neon-green transition-colors">
                   Forgot password?
                 </button>
               </div>
