@@ -13,6 +13,7 @@ interface AuthContextValue {
   signInWithProvider: (provider: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: (uid?: string) => Promise<void>;
+  updateProfile: (changes: Partial<UserProfile>) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -129,9 +130,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   };
 
+  const updateProfile = async (changes: Partial<UserProfile>) => {
+    if (!profile || !user) return { error: 'Please log in to update your rewards.' };
+
+    // Update the UI immediately; restore the previous profile if persistence fails.
+    const previousProfile = profile;
+    setProfile((current) => (current ? { ...current, ...changes } : current));
+
+    if (!isSupabaseConfigured) return { error: null };
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update(changes)
+      .eq('id', user.id)
+      .select(PROFILE_COLUMNS)
+      .maybeSingle();
+
+    if (error) {
+      setProfile(previousProfile);
+      return { error: error.message };
+    }
+    if (data) setProfile(data as UserProfile);
+    return { error: null };
+  };
+
   return (
     <AuthContext.Provider
-      value={{ session, user, profile, loading, signIn, signUp, signOut, refreshProfile, signInWithProvider }}
+      value={{ session, user, profile, loading, signIn, signUp, signOut, refreshProfile, updateProfile, signInWithProvider }}
     >
       {children}
     </AuthContext.Provider>

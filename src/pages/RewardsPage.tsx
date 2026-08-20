@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import * as Icons from 'lucide-react';
 import { PageWrapper } from '@/components/ui/PageWrapper';
@@ -18,16 +18,31 @@ const rarityColors: Record<string, { border: string; glow: string; label: string
 
 export function RewardsPage() {
   const { toast } = useToast();
-  const { profile } = useAuth();
-  const coins = profile?.coins ?? 1850;
+  const { profile, updateProfile } = useAuth();
+  const [coinBalance, setCoinBalance] = useState(profile?.coins ?? 1850);
+  const coins = coinBalance;
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [unlockedRewards, setUnlockedRewards] = useState(() => getUnlockedRewards());
 
-  const handleRedeem = (reward: Reward) => {
+  useEffect(() => {
+    if (profile) setCoinBalance(profile.coins);
+  }, [profile]);
+
+  const handleRedeem = async (reward: Reward) => {
     if (coins < reward.cost) {
       toast('Not enough coins. Complete more challenges!', 'error');
       return;
+    }
+    const remainingCoins = coins - reward.cost;
+    setCoinBalance(remainingCoins);
+    if (profile) {
+      const { error } = await updateProfile({ coins: remainingCoins });
+      if (error) {
+        setCoinBalance(coins);
+        toast(`Could not redeem ${reward.title}: ${error}`, 'error');
+        return;
+      }
     }
     fireConfetti();
     toast(`Redeemed: ${reward.title}!`, 'reward');
@@ -38,8 +53,12 @@ export function RewardsPage() {
     setSpinning(true);
     const segmentAngle = 360 / spinWheelRewards.length;
     const winningIndex = Math.floor(Math.random() * spinWheelRewards.length);
-    const targetRotation = 360 * 5 + (360 - winningIndex * segmentAngle - segmentAngle / 2);
-    setRotation(targetRotation);
+    // conic-gradient begins at 3 o'clock, while the pointer is at 12 o'clock.
+    // Add full turns to the existing rotation so every result lands under the pointer.
+    const winningCenter = winningIndex * segmentAngle + segmentAngle / 2;
+    const pointerAngle = 270;
+    const rotationOffset = (pointerAngle - winningCenter + 360) % 360;
+    setRotation((current) => current + 360 * 5 + ((rotationOffset - (current % 360) + 360) % 360));
 
     setTimeout(() => {
       const reward = spinWheelRewards[winningIndex];
@@ -47,6 +66,20 @@ export function RewardsPage() {
       if (reward.type === 'none') {
         toast('No luck this time. Spin again tomorrow!', 'info');
       } else {
+        if (reward.type === 'coins') {
+          const updatedCoins = coins + reward.value;
+          setCoinBalance(updatedCoins);
+          if (profile) {
+            void updateProfile({ coins: updatedCoins }).then(({ error }) => {
+              if (error) {
+                setCoinBalance(coins);
+                toast(`Could not add your prize: ${error}`, 'error');
+              }
+            });
+          }
+        } else if (profile) {
+          void updateProfile({ xp: profile.xp + reward.value });
+        }
         fireConfetti();
         toast(`You won ${reward.label}!`, 'reward');
       }
@@ -105,7 +138,7 @@ export function RewardsPage() {
                     key={i}
                     className="absolute top-1/2 left-1/2 text-xs font-bold text-white"
                     style={{
-                      transform: `rotate(${angle}deg) translateY(-70px)`,
+                      transform: `rotate(${angle}deg) translateY(-72px) rotate(${-angle}deg) translateX(-50%)`,
                       transformOrigin: '0 0',
                       textShadow: '0 1px 3px rgba(0,0,0,0.5)',
                     }}

@@ -26,6 +26,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     localStorage.setItem('fitfreak-theme', theme);
   }, [theme]);
+  
+  useEffect(() => {
+    // Keep the browser color-scheme in sync so form controls and scrollbars
+    // use the appropriate native colors.
+    try {
+      // @ts-ignore - colorScheme is a valid style property on HTMLElement
+      document.documentElement.style.colorScheme = theme;
+    } catch (e) {
+      // ignore
+    }
+  }, [theme]);
 
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 

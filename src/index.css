@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  html.dark {
     color-scheme: dark;
+  }
+  html.light {
+    color-scheme: light;
   }
   html {
     scroll-behavior: smooth;
@@ -24,6 +27,42 @@
       radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.12), transparent 40%),
       radial-gradient(circle at 50% 80%, rgba(168, 85, 247, 0.10), transparent 40%);
   }
+
+  /* Light-mode overrides for some commonly used utility classes so
+     components that use Tailwind utilities (e.g., text-white) adapt when
+     the `.light` class is present on the root. These are intentionally
+     specific and use !important to reliably override utility styles.
+  */
+  .light {
+    --ff-bg: #F5F7FA;
+    --ff-text: #0F172A;
+    --ff-muted: rgba(15,23,42,0.6);
+    --ff-glass-bg: rgba(255,255,255,0.7);
+    --ff-glass-border: rgba(0,0,0,0.05);
+  }
+
+  .light body {
+    background-color: var(--ff-bg) !important;
+    color: var(--ff-text) !important;
+  }
+
+  .light .text-white {
+    color: var(--ff-text) !important;
+  }
+  .light .text-white\/40 {
+    color: var(--ff-muted) !important;
+  }
+  .light .text-white\/60 {
+    color: rgba(15,23,42,0.4) !important;
+  }
+  .light .glass,
+  .light .glass-card {
+    color: var(--ff-text) !important;
+  }
+  .light .btn-neon {
+    color: var(--ff-text) !important;
+  }
+
   ::-webkit-scrollbar {
     width: 10px;
   }

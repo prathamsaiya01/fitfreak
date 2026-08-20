@@ -50,3 +50,13 @@ if (isSupabaseConfigured) {
 }
 
 export const supabase = supabaseClient;
+
+// Runtime diagnostic: print whether the VITE variables were picked up in the
+// browser environment. This logs only the project URL (non-secret) and the
+// configured status to help debug missing env issues.
+try {
+  // eslint-disable-next-line no-console
+  console.info('Supabase config - url:', supabaseUrl ?? '(none)', 'configured:', isSupabaseConfigured);
+} catch (e) {
+  // ignore logging errors in environments without console
+}
